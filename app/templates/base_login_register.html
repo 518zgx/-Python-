@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block navbar %}
+<!-- 简化导航栏 - 仅显示Logo、标题和时间 -->
+<nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('exam.home') }}">
+            <img src="{{ url_for('static', filename='images/logo.png') }}?v=1" alt="Logo" class="logo-img" style="width: 36px !important; height: 36px !important; object-fit: contain; margin-right: 10px;">
+            在线考试系统
+        </a>
+        <div class="ms-auto d-flex align-items-center">
+            <span id="system-time" class="text-muted small"></span>
+        </div>
+    </div>
+</nav>
+
+<script>
+    // 更新系统时间
+    function updateSystemTime() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        const weekDay = weekDays[now.getDay()];
+
+        document.getElementById('system-time').textContent =
+            `${year}-${month}-${day} ${hours}:${minutes}:${seconds} ${weekDay}`;
+    }
+
+    // 初始化时间并每秒更新
+    updateSystemTime();
+    setInterval(updateSystemTime, 1000);
+</script>
+{% endblock %}

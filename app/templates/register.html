@@ -1,0 +1,246 @@
+{% extends 'base_login_register.html' %}
+
+{% block title %}注册{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-6 fade-in">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">用户注册</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('auth.register') }}">
+                        {{ form.hidden_tag() }}
+                        {% if form.user_type.errors %}
+                        <div class="alert alert-danger">{{ form.user_type.errors[0] }}</div>
+                        {% endif %}
+                        <div class="form-group mb-4">
+                            <label for="user_type" class="form-label">用户类型</label>
+                            {{ form.user_type(class="form-select", id="user_type") }}
+                        </div>
+                        {% if form.username.errors %}
+                        <div class="alert alert-danger">{{ form.username.errors[0] }}</div>
+                        {% endif %}
+                        <div class="form-group mb-4">
+                            <label for="username" class="form-label">用户名</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-person"></i>
+                                </span>
+                                {{ form.username(class="form-control", id="username") }}
+                            </div>
+                        </div>
+                        {% if form.email.errors %}
+                        <div class="alert alert-danger">{{ form.email.errors[0] }}</div>
+                        {% endif %}
+                        <div class="form-group mb-4">
+                            <label for="email" class="form-label">邮箱</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-envelope"></i>
+                                </span>
+                                {{ form.email(class="form-control", id="email") }}
+                            </div>
+                            <div id="email-status" class="small mt-1"></div>
+                        </div>
+                        {% if form.password.errors %}
+                        <div class="alert alert-danger">{{ form.password.errors[0] }}</div>
+                        {% endif %}
+                        <div class="form-group mb-4">
+                            <label for="password" class="form-label">密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-lock"></i>
+                                </span>
+                                {{ form.password(class="form-control", id="password") }}
+                                <button type="button" class="btn btn-outline-secondary" id="toggle-password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="mt-2">
+                                <div id="password-strength" class="progress" style="height: 6px;">
+                                    <div class="progress-bar" role="progressbar" style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <p id="password-hint" class="text-muted small mt-1">密码强度：弱</p>
+                            </div>
+                        </div>
+                        {% if form.confirm_password.errors %}
+                        <div class="alert alert-danger">{{ form.confirm_password.errors[0] }}</div>
+                        {% endif %}
+                        <div class="form-group mb-4">
+                            <label for="confirm_password" class="form-label">确认密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-lock-fill"></i>
+                                </span>
+                                {{ form.confirm_password(class="form-control", id="confirm_password") }}
+                            </div>
+                            <p id="password-match" class="text-muted small mt-1"></p>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-person-plus"></i> 注册
+                        </button>
+                    </form>
+                    <div class="mt-4 text-center">
+                        <p>已有账号？<a href="{{ url_for('auth.login') }}" class="text-primary">立即登录</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提示模态框 -->
+<div class="modal fade" id="alertModal" tabindex="-1" aria-labelledby="alertModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="alertModalLabel">
+                    <i class="bi bi-info-circle-fill text-primary me-2"></i>提示
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="alertModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 密码显示/隐藏功能
+    document.getElementById('toggle-password').addEventListener('click', function() {
+        const passwordInput = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+
+    // 密码强度检测
+    document.getElementById('password').addEventListener('input', function() {
+        const password = this.value;
+        const strengthBar = document.getElementById('password-strength').querySelector('.progress-bar');
+        const strengthHint = document.getElementById('password-hint');
+        
+        let strength = 0;
+        let message = '密码强度：弱';
+        let color = '#f56565';
+        
+        if (password.length >= 8) strength += 25;
+        if (password.match(/[A-Z]/)) strength += 25;
+        if (password.match(/[0-9]/)) strength += 25;
+        if (password.match(/[!@#$%^&*]/)) strength += 25;
+        
+        if (strength >= 75) {
+            message = '密码强度：强';
+            color = '#48bb78';
+        } else if (strength >= 50) {
+            message = '密码强度：中';
+            color = '#ed8936';
+        }
+        
+        strengthBar.style.width = strength + '%';
+        strengthBar.style.backgroundColor = color;
+        strengthHint.textContent = message;
+    });
+
+    // 密码匹配验证
+    document.getElementById('confirm_password').addEventListener('input', function() {
+        const password = document.getElementById('password').value;
+        const confirmPassword = this.value;
+        const matchHint = document.getElementById('password-match');
+        
+        if (confirmPassword) {
+            if (password === confirmPassword) {
+                matchHint.textContent = '密码匹配';
+                matchHint.className = 'text-success small mt-1';
+            } else {
+                matchHint.textContent = '密码不匹配';
+                matchHint.className = 'text-danger small mt-1';
+            }
+        } else {
+            matchHint.textContent = '';
+        }
+    });
+
+    // 邮箱实时验证
+    let emailTimeout;
+    document.getElementById('email').addEventListener('input', function() {
+        const email = this.value;
+        const statusDiv = document.getElementById('email-status');
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        clearTimeout(emailTimeout);
+
+        if (!email) {
+            statusDiv.textContent = '';
+            return;
+        }
+
+        if (!emailRegex.test(email)) {
+            statusDiv.textContent = '请输入有效的邮箱地址';
+            statusDiv.className = 'text-danger small mt-1';
+            return;
+        }
+
+        emailTimeout = setTimeout(function() {
+            fetch('/check_email', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({email: email})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.exists) {
+                    statusDiv.textContent = data.message;
+                    statusDiv.className = 'text-danger small mt-1';
+                } else {
+                    statusDiv.textContent = data.message;
+                    statusDiv.className = 'text-success small mt-1';
+                }
+            })
+            .catch(error => {
+                console.error('检查邮箱失败:', error);
+            });
+        }, 500);
+    });
+
+    // 表单提交前验证
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const username = document.getElementById('username').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+
+        if (!username || !email || !password || !confirmPassword) {
+            e.preventDefault();
+            document.getElementById('alertModalMessage').textContent = '请填写所有必填字段';
+            var alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+            alertModal.show();
+        } else if (password !== confirmPassword) {
+            e.preventDefault();
+            document.getElementById('alertModalMessage').textContent = '密码不匹配';
+            var alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+            alertModal.show();
+        }
+    });
+</script>
+{% endblock %}

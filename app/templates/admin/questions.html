@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}题目管理{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">题目管理</h2>
+        <p class="text-muted">添加、编辑和删除考试题目</p>
+    </div>
+
+    <div class="card border-0 shadow-lg mb-6 fade-in">
+        <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+            <h4 class="card-title font-bold mb-0">题目列表</h4>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('admin.export_questions') }}" class="btn btn-success">
+                    <i class="bi bi-download"></i> 导出题目
+                </a>
+                <a href="{{ url_for('admin.import_questions') }}" class="btn btn-info">
+                    <i class="bi bi-upload"></i> 导入题目
+                </a>
+                <a href="{{ url_for('admin.add_question') }}" class="btn btn-primary">
+                    <i class="bi bi-plus"></i> 添加新题目
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- 搜索和筛选 -->
+            <form method="GET" class="mb-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" name="search" class="form-control" placeholder="搜索题目内容..." value="{{ search }}">
+                    </div>
+                    <div class="col-md-2">
+                        <select name="type" class="form-select">
+                            <option value="">全部题型</option>
+                            <option value="choice" {% if q_type == 'choice' %}selected{% endif %}>选择题</option>
+                            <option value="fill_blank" {% if q_type == 'fill_blank' %}selected{% endif %}>填空题</option>
+                            <option value="essay" {% if q_type == 'essay' %}selected{% endif %}>简答题</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="difficulty" class="form-select">
+                            <option value="">全部难度</option>
+                            <option value="easy" {% if difficulty == 'easy' %}selected{% endif %}>简单</option>
+                            <option value="medium" {% if difficulty == 'medium' %}selected{% endif %}>中等</option>
+                            <option value="hard" {% if difficulty == 'hard' %}selected{% endif %}>困难</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select name="category" class="form-select">
+                            <option value="">全部分类</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary me-1"><i class="bi bi-search"></i> 搜索</button>
+                        <a href="{{ url_for('admin.manage_questions') }}" class="btn btn-outline-secondary">重置</a>
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>题目内容</th>
+                            <th>难度</th>
+                            <th>分类</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if questions %}
+                        {% for question in questions %}
+                        <tr>
+                            <td>{{ question.id }}</td>
+                            <td>{{ question.question_text[:50] }}{% if question.question_text|length > 50 %}...{% endif %}</td>
+                            <td>
+                                {% if question.difficulty == 'easy' %}
+                                <span class="badge bg-success">简单</span>
+                                {% elif question.difficulty == 'medium' %}
+                                <span class="badge bg-warning">中等</span>
+                                {% else %}
+                                <span class="badge bg-danger">困难</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ question.category }}</td>
+                            <td>
+                                <a href="{{ url_for('admin.edit_question', question_id=question.id) }}" class="btn btn-sm btn-secondary">
+                                    <i class="bi bi-pencil"></i> 编辑
+                                </a>
+                                <button type="button" class="btn btn-sm btn-danger ms-1" data-bs-toggle="modal" data-bs-target="#deleteModal{{ question.id }}">
+                                    <i class="bi bi-trash"></i> 删除
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">暂无题目</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 删除确认模态框 -->
+{% if questions %}
+{% for question in questions %}
+<div class="modal fade" id="deleteModal{{ question.id }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ question.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel{{ question.id }}">
+                    <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>确认删除
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>确定要删除这道题目吗？</p>
+                <p class="text-muted mb-0"><strong>题目内容：</strong>{{ question.question_text[:100] }}{% if question.question_text|length > 100 %}...{% endif %}</p>
+                <p class="text-muted mb-0 mt-2">此操作不可撤销。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <a href="{{ url_for('admin.delete_question', question_id=question.id) }}" class="btn btn-danger">
+                    <i class="bi bi-trash"></i> 确定删除
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}

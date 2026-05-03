@@ -1,0 +1,645 @@
+{% extends 'base.html' %}
+
+{% block title %}考试 - 问题 {{ question_index + 1 }} / {{ total_questions }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">考试进行中</h2>
+        <p class="text-muted">问题 {{ question_index + 1 }} / {{ total_questions }}</p>
+    </div>
+
+    <!-- 倒计时 -->
+    <div class="card border-0 shadow-lg mb-6 fade-in">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar" role="progressbar" style="width: {{ (question_index + 1) / total_questions * 100 }}%" aria-valuenow="{{ (question_index + 1) / total_questions * 100 }}" aria-valuemin="0" aria-valuemax="100"></div>
+                    </div>
+                    <p class="text-muted mt-2">进度：{{ question_index + 1 }} / {{ total_questions }}</p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="countdown" id="countdown">
+                        <span class="countdown-timer">00:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 警告提示 -->
+    <div id="warning-alert" class="alert alert-warning alert-dismissible fade" role="alert">
+        <strong>警告！</strong> 检测到您离开了考试页面！您已离开 <span id="switch-count">0</span> 次，超过3次将自动提交试卷。
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <!-- 通用提示模态框 -->
+    <div class="modal fade" id="infoModal" tabindex="-1" aria-labelledby="infoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="infoModalLabel">
+                        <i class="bi bi-info-circle-fill text-primary me-2"></i>提示
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="infoModalMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 警告模态框 -->
+    <div class="modal fade" id="warningModal" tabindex="-1" aria-labelledby="warningModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="warningModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>警告
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="warningModalMessage"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-danger" id="warningModalConfirm">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 题目导航 -->
+    <div class="card border-0 shadow-lg mb-6 fade-in">
+        <div class="card-body">
+            <h5 class="mb-3">题目导航</h5>
+            <div class="d-flex flex-wrap gap-2">
+                {% for i in range(total_questions) %}
+                <a href="{{ url_for('exam.take_exam', exam_id=exam_id, question_index=i) }}" class="btn {% if i == question_index %}btn-primary{% elif answered_questions[i] %}btn-success{% else %}btn-outline-secondary{% endif %} btn-sm" style="min-width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                    {{ i + 1 }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 题目内容 -->
+    <div class="card border-0 shadow-lg fade-in">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">
+                {% if question.question_type == 'choice' %}选择题
+                {% elif question.question_type == 'fill_blank' %}填空题
+                {% elif question.question_type == 'essay' %}简答题
+                {% endif %}
+                - 问题 {{ question_index + 1 }}
+            </h4>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="" id="exam-form">
+                {{ form.hidden_tag() }}
+                <div class="question mb-6">
+                    <p class="text-lg mb-4">{{ question.question_text }}</p>
+                    
+                    {% if question.question_type == 'choice' %}
+                    <div class="options">
+                        {% for entry in form.answer %}
+                        <div class="option mb-3">
+                            <label class="option-label" for="{{ entry.id }}">
+                                <input type="radio" class="option-input" id="{{ entry.id }}" name="answer" value="{{ entry.data }}" {% if exam_question.user_answer == entry.data %}checked{% endif %}>
+                                <span class="option-text">{{ entry.label.text }}. {% if entry.data == 'A' %}{{ question.option_a }}{% elif entry.data == 'B' %}{{ question.option_b }}{% elif entry.data == 'C' %}{{ question.option_c }}{% elif entry.data == 'D' %}{{ question.option_d }}{% endif %}</span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif question.question_type == 'fill_blank' %}
+                    <div class="form-group mb-4">
+                        <label for="fill_answer" class="form-label">请在此输入答案：</label>
+                        <input type="text" class="form-control" id="fill_answer" name="fill_answer" value="{{ exam_question.user_answer or '' }}" placeholder="请输入您的答案">
+                    </div>
+                    {% elif question.question_type == 'essay' %}
+                    <div class="form-group mb-4">
+                        <label for="essay_answer" class="form-label">请在此输入您的答案：</label>
+                        <textarea class="form-control" id="essay_answer" name="essay_answer" rows="8" placeholder="请详细回答问题">{{ exam_question.user_answer or '' }}</textarea>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- 保存和清除按钮 -->
+                <div class="d-flex justify-content-center gap-3 mb-4">
+                    <button type="button" class="btn btn-outline-primary" id="save-btn">
+                        <i class="bi bi-save"></i> 保存答案
+                    </button>
+                    <button type="button" class="btn btn-outline-danger" id="clear-btn">
+                        <i class="bi bi-trash"></i> 清除答案
+                    </button>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    {% if question_index > 0 %}
+                    <a href="{{ url_for('exam.take_exam', exam_id=exam_id, question_index=question_index - 1) }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 上一题
+                    </a>
+                    {% else %}
+                    <div class="btn btn-secondary disabled">
+                        <i class="bi bi-arrow-left"></i> 上一题
+                    </div>
+                    {% endif %}
+
+                    {% if question_index < total_questions - 1 %}
+                    <button type="submit" class="btn btn-primary">
+                        下一题 <i class="bi bi-arrow-right"></i>
+                    </button>
+                    {% else %}
+                    <button type="button" class="btn btn-success" onclick="confirmSubmit()">
+                        <i class="bi bi-check-circle"></i> 提交答案
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 服务器传递的变量
+    const EXAM_SWITCH_COUNT = {{ exam.switch_count }};
+    const EXAM_ID = {{ exam_id }};
+    const TOTAL_QUESTIONS = {{ total_questions }};
+    const REMAINING_SECONDS = {{ remaining_seconds }};
+    const QUESTION_TYPE = '{{ question.question_type }}';
+    const QUESTION_ID = {{ question.id }};
+    const ANSWERED_QUESTIONS = {{ answered_questions | tojson }};
+    const CSRF_TOKEN = '{{ csrf_token() }}';
+
+    // 防作弊功能
+    let switchCount = EXAM_SWITCH_COUNT;
+    const maxSwitches = 3;
+    let examStarted = false;
+    let autoSubmitTriggered = false;
+    let examId = EXAM_ID;
+    let totalQuestions = TOTAL_QUESTIONS;
+
+    // 防误触发：区分正常导航和真正切屏
+    let lastSwitchTime = 0;
+    const SWITCH_COOLDOWN = 2000; // 2秒内不重复计数（防止频繁触发）
+
+    // 更新服务器上的违规次数
+    function updateServerSwitchCount() {
+        fetch('/update_switch_count', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN
+            },
+            body: JSON.stringify({
+                'exam_id': examId,
+                'switch_count': switchCount
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            // 更新成功
+        })
+        .catch(error => {
+            console.error('更新违规次数失败:', error);
+        });
+    }
+
+    // 强制提交函数 - 先保存当前答案，再跳转结果页
+    function forceSubmit() {
+        if (autoSubmitTriggered) return;
+        autoSubmitTriggered = true;
+
+        // 保存当前题目的答案
+        let userAnswer;
+        if (QUESTION_TYPE === 'choice') {
+            const selectedOption = document.querySelector('input[name="answer"]:checked');
+            userAnswer = selectedOption ? selectedOption.value : '';
+        } else if (QUESTION_TYPE === 'fill_blank') {
+            userAnswer = document.getElementById('fill_answer').value;
+        } else if (QUESTION_TYPE === 'essay') {
+            userAnswer = document.getElementById('essay_answer').value;
+        }
+
+        // 保存当前答案（keepalive确保页面跳转后请求仍能完成）
+        fetch('/auto_save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ exam_id: EXAM_ID, question_id: QUESTION_ID, user_answer: userAnswer || '' }),
+            keepalive: true
+        });
+
+        setTimeout(function() {
+            window.location.replace('/view_result/' + examId);
+        }, 200);
+    }
+
+    // 提交确认（含未答题提醒）
+    function confirmSubmit() {
+        const unanswered = ANSWERED_QUESTIONS.filter(a => !a).length;
+        let msg = '确定要提交试卷吗？提交后不可修改。';
+        if (unanswered > 0) {
+            msg = `您还有 ${unanswered} 道题未作答，确定要提交吗？`;
+        }
+        if (confirm(msg)) {
+            document.getElementById('exam-form').submit();
+        }
+    }
+
+    // 记录真正的切屏行为
+    function recordSwitch() {
+        const now = Date.now();
+        // 冷却期内不重复计数
+        if (now - lastSwitchTime < SWITCH_COOLDOWN) {
+            return;
+        }
+        lastSwitchTime = now;
+
+        switchCount++;
+        document.getElementById('switch-count').textContent = switchCount;
+        updateServerSwitchCount();
+
+        const alertDiv = document.getElementById('warning-alert');
+        alertDiv.classList.add('show');
+
+        if (switchCount >= maxSwitches) {
+            document.getElementById('warningModalMessage').textContent = '检测到您多次离开考试页面，系统将自动提交试卷！';
+            var warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+            warningModal.show();
+            document.getElementById('warningModalConfirm').onclick = function() {
+                forceSubmit();
+            };
+        }
+    }
+
+    // 页面可见性变化检测（仅在真正离开页面时触发）
+    document.addEventListener('visibilitychange', function() {
+        if (!examStarted || autoSubmitTriggered) return;
+
+        // visibilitychange 会在页面隐藏时触发，包括正常导航
+        // 只有当页面真正隐藏且距离上次触发超过冷却时间，才计为切屏
+        if (document.visibilityState === 'hidden') {
+            // 使用 setTimeout 延迟检测，避免正常导航误报
+            setTimeout(function() {
+                if (document.visibilityState === 'hidden' && examStarted && !autoSubmitTriggered) {
+                    recordSwitch();
+                }
+            }, 100);
+        }
+    });
+
+    // 窗口失去焦点检测（仅在真正切出时触发）
+    window.addEventListener('blur', function() {
+        if (!examStarted || autoSubmitTriggered) return;
+
+        // 使用 setTimeout 延迟检测，避免按钮点击等操作误报
+        setTimeout(function() {
+            // 检查窗口是否仍然失去焦点，且页面仍然可见（说明用户真正切到了其他窗口）
+            if (!window.focused && document.visibilityState === 'visible' && examStarted && !autoSubmitTriggered) {
+                recordSwitch();
+            }
+        }, 100);
+    });
+
+    // 表单提交时临时禁用检测（防止正常提交被误判）
+    document.getElementById('exam-form').addEventListener('submit', function() {
+        examStarted = false; // 临时禁用
+        setTimeout(function() {
+            examStarted = true; // 提交后恢复
+        }, 1000);
+    });
+    
+    // 禁用右键菜单（防止截图）
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        document.getElementById('infoModalMessage').textContent = '考试中禁止使用右键菜单！';
+        var infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+        infoModal.show();
+    });
+
+    // 禁用复制
+    document.addEventListener('copy', function(e) {
+        e.preventDefault();
+        document.getElementById('infoModalMessage').textContent = '考试中禁止复制内容！';
+        var infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+        infoModal.show();
+    });
+
+    // 禁用剪切
+    document.addEventListener('cut', function(e) {
+        e.preventDefault();
+        document.getElementById('infoModalMessage').textContent = '考试中禁止剪切内容！';
+        var infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+        infoModal.show();
+    });
+
+    // 禁用粘贴
+    document.addEventListener('paste', function(e) {
+        e.preventDefault();
+        document.getElementById('infoModalMessage').textContent = '考试中禁止粘贴内容！';
+        var infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+        infoModal.show();
+    });
+    
+    // 检测开发者工具
+    let devToolsDetected = false;
+    setInterval(function() {
+        if (examStarted && !autoSubmitTriggered && !devToolsDetected) {
+            const devToolsOpen = window.outerHeight - window.innerHeight > 160;
+            if (devToolsOpen) {
+                devToolsDetected = true;
+                switchCount++;
+                document.getElementById('switch-count').textContent = switchCount;
+
+                // 更新服务器上的违规次数
+                updateServerSwitchCount();
+
+                const alertDiv = document.getElementById('warning-alert');
+                alertDiv.classList.add('show');
+
+                if (switchCount >= maxSwitches) {
+                    document.getElementById('warningModalMessage').textContent = '检测到异常行为，系统将自动提交试卷！';
+                    var warningModal = new bootstrap.Modal(document.getElementById('warningModal'));
+                    warningModal.show();
+                    document.getElementById('warningModalConfirm').onclick = function() {
+                        forceSubmit();
+                    };
+                }
+            }
+        }
+    }, 1000);
+    
+    // 开始考试
+    examStarted = true;
+    
+    // 倒计时功能
+    let timeLeft = REMAINING_SECONDS;
+    const countdownTimer = document.querySelector('.countdown-timer');
+    
+    function updateCountdown() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        countdownTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        
+        if (timeLeft <= 60) {
+            countdownTimer.classList.add('text-danger');
+        }
+        
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            forceSubmit();
+        }
+        
+        timeLeft--;
+    }
+    
+    const timerInterval = setInterval(updateCountdown, 1000);
+    updateCountdown();
+
+    // 选项动画
+    document.querySelectorAll('.option-label').forEach(option => {
+        option.addEventListener('click', function() {
+            this.classList.add('option-selected');
+            setTimeout(() => {
+                this.classList.remove('option-selected');
+            }, 300);
+        });
+    });
+
+    // 自动保存功能 - 使用队列和防抖优化
+    let saveQueue = [];
+    let isSaving = false;
+    let saveTimeout = null;
+    
+    function queueSave() {
+        if (saveTimeout) {
+            clearTimeout(saveTimeout);
+        }
+        saveTimeout = setTimeout(processSave, 500); // 500ms防抖
+    }
+    
+    function processSave() {
+        if (isSaving || saveQueue.length === 0) return;
+        
+        isSaving = true;
+        const saveData = saveQueue.pop();
+        saveQueue = []; // 清空队列
+        
+        fetch('/auto_save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN
+            },
+            body: JSON.stringify(saveData)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const saveStatus = document.getElementById('save-status');
+                if (saveStatus) {
+                    saveStatus.textContent = '已保存';
+                    saveStatus.classList.remove('text-danger');
+                    saveStatus.classList.add('text-success');
+                    setTimeout(() => {
+                        saveStatus.textContent = '';
+                    }, 2000);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('自动保存失败:', error);
+        })
+        .finally(() => {
+            isSaving = false;
+            if (saveQueue.length > 0) {
+                processSave();
+            }
+        });
+    }
+    
+    function autoSave(force = false) {
+        let userAnswer;
+
+        if (QUESTION_TYPE === 'choice') {
+            const selectedOption = document.querySelector('input[name="answer"]:checked');
+            userAnswer = selectedOption ? selectedOption.value : '';
+        } else if (QUESTION_TYPE === 'fill_blank') {
+            userAnswer = document.getElementById('fill_answer').value;
+        } else if (QUESTION_TYPE === 'essay') {
+            userAnswer = document.getElementById('essay_answer').value;
+        }
+
+        // force为true时无论是否有答案都保存，force为false时只在有答案时保存
+        if (userAnswer || force) {
+            saveQueue.push({
+                'exam_id': examId,
+                'question_id': QUESTION_ID,
+                'user_answer': userAnswer
+            });
+            queueSave();
+        }
+    }
+
+    // 为不同题型添加自动保存事件
+    if (QUESTION_TYPE === 'choice') {
+        document.querySelectorAll('input[name="answer"]').forEach(radio => {
+            radio.addEventListener('change', autoSave);
+        });
+    } else if (QUESTION_TYPE === 'fill_blank') {
+        const fillInput = document.getElementById('fill_answer');
+        fillInput.addEventListener('input', autoSave);
+    } else if (QUESTION_TYPE === 'essay') {
+        const essayInput = document.getElementById('essay_answer');
+        essayInput.addEventListener('input', autoSave);
+    }
+
+    // 添加保存状态提示元素
+    const formElement = document.getElementById('exam-form');
+    const saveStatusDiv = document.createElement('div');
+    saveStatusDiv.id = 'save-status';
+    saveStatusDiv.className = 'mt-2 text-sm';
+    formElement.appendChild(saveStatusDiv);
+
+    // 保存按钮点击事件 - 无论是否有答案都保存
+    document.getElementById('save-btn').addEventListener('click', function() {
+        autoSave(true); // force=true，强制保存任何状态
+        const saveStatus = document.getElementById('save-status');
+        if (saveStatus) {
+            saveStatus.textContent = '保存中...';
+            saveStatus.classList.remove('text-danger');
+            saveStatus.classList.add('text-primary');
+        }
+    });
+
+    // 清除按钮点击事件
+    document.getElementById('clear-btn').addEventListener('click', function() {
+        if (QUESTION_TYPE === 'choice') {
+            const radios = document.querySelectorAll('input[name="answer"]');
+            radios.forEach(radio => radio.checked = false);
+        } else if (QUESTION_TYPE === 'fill_blank') {
+            document.getElementById('fill_answer').value = '';
+        } else if (QUESTION_TYPE === 'essay') {
+            document.getElementById('essay_answer').value = '';
+        }
+
+        // 调用autoSave清除答案
+        fetch('/auto_save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN
+            },
+            body: JSON.stringify({
+                'exam_id': examId,
+                'question_id': QUESTION_ID,
+                'user_answer': ''
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const saveStatus = document.getElementById('save-status');
+                if (saveStatus) {
+                    saveStatus.textContent = '已清除';
+                    saveStatus.classList.remove('text-primary');
+                    saveStatus.classList.add('text-warning');
+                    setTimeout(() => {
+                        saveStatus.textContent = '';
+                    }, 2000);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('清除答案失败:', error);
+        });
+    });
+
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+
+<style>
+    .countdown {
+        font-size: 24px;
+        font-weight: bold;
+        color: var(--primary-color);
+    }
+    
+    .countdown-timer {
+        transition: all 0.3s ease;
+    }
+    
+    .option-selected {
+        animation: pulse 0.3s ease;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+        100% { transform: scale(1); }
+    }
+    
+    /* 选项样式 - 修复圆点位置 */
+    .options {
+        margin-top: 20px;
+    }
+    
+    .option {
+        margin-bottom: 12px;
+    }
+    
+    .option-label {
+        display: flex;
+        align-items: center;
+        padding: 12px 16px;
+        border-radius: var(--radius-md);
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 1px solid var(--border-color);
+        background-color: white;
+    }
+    
+    .option-label:hover {
+        background-color: var(--gray-50);
+        border-color: var(--gray-400);
+    }
+    
+    .option-input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    
+    .option-text {
+        margin-left: 12px;
+        font-size: 16px;
+        color: var(--text-primary);
+        flex: 1;
+    }
+    
+    .option-label:has(.option-input:checked) {
+        background-color: var(--primary-subtle);
+        border-color: var(--primary-color);
+    }
+    
+    .option-label:has(.option-input:checked) .option-text {
+        color: var(--primary-color);
+        font-weight: 500;
+    }
+</style>
+{% endblock %}

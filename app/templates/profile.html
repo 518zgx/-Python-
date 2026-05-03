@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}个人资料{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-lg rounded-lg overflow-hidden">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">个人资料管理</h4>
+                </div>
+                <div class="card-body p-5">
+                    <form method="POST" action="{{ url_for('auth.profile') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        
+                        <div class="form-group mb-4">
+                            <label for="username" class="form-label">用户名</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-person"></i>
+                                </span>
+                                <input type="text" class="form-control" id="username" name="username" value="{{ current_user.username }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-4">
+                            <label for="email" class="form-label">邮箱</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-envelope"></i>
+                                </span>
+                                <input type="email" class="form-control" id="email" name="email" value="{{ current_user.email }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-4">
+                            <label class="form-label">用户角色</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-shield"></i>
+                                </span>
+                                <input type="text" class="form-control" value="{% if current_user.role == 'admin' %}管理员{% elif current_user.role == 'teacher' %}老师{% else %}学生{% endif %}" disabled>
+                            </div>
+                        </div>
+                        
+
+                        
+                        <button type="submit" class="btn btn-primary btn-block">保存修改</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

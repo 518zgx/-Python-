@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">导入题目</h2>
+        <p class="text-muted">从Excel文件导入题目到系统</p>
+    </div>
+
+    <div class="card border-0 shadow-lg fade-in">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">导入题目</h4>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="form-group mb-4">
+                    <label for="file" class="form-label">选择Excel文件</label>
+                    <input type="file" class="form-control" id="file" name="file" required accept=".xlsx">
+                    <div class="invalid-feedback">
+                        请选择要导入的Excel文件
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mb-4">
+                    <h5 class="alert-heading">导入说明</h5>
+                    <ul>
+                        <li>只能导入 <strong>.xlsx</strong> 格式的Excel文件</li>
+                        <li>文件第一行必须是表头，包含以下列：</li>
+                        <ul>
+                            <li>题目类型 (choice/fill_blank/essay)</li>
+                            <li>题目内容</li>
+                            <li>选项A (选择题必填)</li>
+                            <li>选项B (选择题必填)</li>
+                            <li>选项C (选择题必填)</li>
+                            <li>选项D (选择题必填)</li>
+                            <li>正确答案</li>
+                            <li>难度 (easy/medium/hard)</li>
+                            <li>分类</li>
+                        </ul>
+                        <li>请确保数据格式正确，否则导入可能失败</li>
+                    </ul>
+                </div>
+
+                <div class="card mb-4 border-warning">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-info-circle"></i> 不同题型导入说明</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <h6 class="text-primary"><i class="bi bi-list-check"></i> 选择题 (choice)</h6>
+                                <ul class="small">
+                                    <li><strong>题目类型：</strong>choice</li>
+                                    <li><strong>选项A-D：</strong>必须填写四个选项内容</li>
+                                    <li><strong>正确答案：</strong>填写 A、B、C 或 D</li>
+                                    <li><strong>示例：</strong></li>
+                                    <ul>
+                                        <li>题目内容：1+1=?</li>
+                                        <li>选项A：1</li>
+                                        <li>选项B：2</li>
+                                        <li>选项C：3</li>
+                                        <li>选项D：4</li>
+                                        <li>正确答案：B</li>
+                                    </ul>
+                                </ul>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <h6 class="text-success"><i class="bi bi-input-cursor-text"></i> 填空题 (fill_blank)</h6>
+                                <ul class="small">
+                                    <li><strong>题目类型：</strong>fill_blank</li>
+                                    <li><strong>选项A-D：</strong>留空或不填</li>
+                                    <li><strong>正确答案：</strong>填写标准答案文本</li>
+                                    <li><strong>示例：</strong></li>
+                                    <ul>
+                                        <li>题目内容：中国的首都是___</li>
+                                        <li>选项A：</li>
+                                        <li>选项B：</li>
+                                        <li>选项C：</li>
+                                        <li>选项D：</li>
+                                        <li>正确答案：北京</li>
+                                    </ul>
+                                </ul>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <h6 class="text-info"><i class="bi bi-card-text"></i> 简答题 (essay)</h6>
+                                <ul class="small">
+                                    <li><strong>题目类型：</strong>essay</li>
+                                    <li><strong>选项A-D：</strong>留空或不填</li>
+                                    <li><strong>正确答案：</strong>填写参考答案要点</li>
+                                    <li><strong>评分说明：</strong>有作答即得分</li>
+                                    <li><strong>示例：</strong></li>
+                                    <ul>
+                                        <li>题目内容：请简述Python的特点</li>
+                                        <li>选项A：</li>
+                                        <li>选项B：</li>
+                                        <li>选项C：</li>
+                                        <li>选项D：</li>
+                                        <li>正确答案：简洁、易学、可扩展</li>
+                                    </ul>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="alert alert-secondary mt-3 mb-0 small">
+                            <strong><i class="bi bi-lightbulb"></i> 难度等级说明：</strong>
+                            <ul class="mb-0">
+                                <li><strong>easy（简单）：</strong>基础知识点，直接可得出答案</li>
+                                <li><strong>medium（中等）：</strong>需要一定理解或简单计算</li>
+                                <li><strong>hard（困难）：</strong>需要深入理解或综合分析</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('admin.manage_questions') }}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> 返回题目管理
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> 导入题目
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

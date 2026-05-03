@@ -1,0 +1,142 @@
+{% extends 'base_login_register.html' %}
+
+{% block title %}登录{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center mt-5">
+        <div class="col-md-6 fade-in">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">用户登录</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('auth.login') }}">
+                        {{ form.hidden_tag() }}
+                        <div class="form-group mb-4">
+                            <label for="user_type" class="form-label">用户类型</label>
+                            {{ form.user_type(class="form-select", id="user_type") }}
+                        </div>
+                        <div class="form-group mb-4">
+                            <label class="form-label">登录方式</label>
+                            <div class="d-flex gap-4">
+                                {% for subfield in form.login_type %}
+                                <div class="form-check">
+                                    {{ subfield(class="form-check-input") }}
+                                    <label class="form-check-label" for="{{ subfield.id }}">{{ subfield.label.text }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="email" class="form-label">
+                                {{ '邮箱' if form.login_type.data == 'email' else '用户名' }}
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi {% if form.login_type.data == 'email' %}bi-envelope{% else %}bi-person{% endif %}"></i>
+                                </span>
+                                {{ form.email(class="form-control", id="email", placeholder="请输入" + ('邮箱' if form.login_type.data == 'email' else '用户名')) }}
+                            </div>
+                        </div>
+                        <div class="form-group mb-4">
+                            <label for="password" class="form-label">密码</label>
+                            <div class="input-group">
+                                <span class="input-group-text">
+                                    <i class="bi bi-lock"></i>
+                                </span>
+                                {{ form.password(class="form-control", id="password") }}
+                                <button type="button" class="btn btn-outline-secondary" id="toggle-password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="d-flex justify-content-end mt-2">
+                                <a href="{{ url_for('auth.reset_password_request') }}" class="text-primary">忘记密码？</a>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录
+                        </button>
+                    </form>
+                    <div class="mt-4 text-center">
+                        <p>还没有账号？<a href="{{ url_for('auth.register') }}" class="text-primary">立即注册</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 提示模态框 -->
+<div class="modal fade" id="alertModal" tabindex="-1" aria-labelledby="alertModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="alertModalLabel">
+                    <i class="bi bi-info-circle-fill text-primary me-2"></i>提示
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p id="alertModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 密码显示/隐藏功能
+    document.getElementById('toggle-password').addEventListener('click', function() {
+        const passwordInput = document.getElementById('password');
+        const icon = this.querySelector('i');
+        
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            passwordInput.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+
+    // 登录方式切换
+    const loginTypeRadios = document.querySelectorAll('input[name="login_type"]');
+    const emailInput = document.getElementById('email');
+    const emailLabel = document.querySelector('label[for="email"]');
+    const inputGroupText = document.querySelector('.input-group-text i');
+    
+    loginTypeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            if (this.value === 'email') {
+                emailLabel.textContent = '邮箱';
+                emailInput.placeholder = '请输入邮箱';
+                inputGroupText.className = 'bi bi-envelope';
+            } else {
+                emailLabel.textContent = '用户名';
+                emailInput.placeholder = '请输入用户名';
+                inputGroupText.className = 'bi bi-person';
+            }
+        });
+    });
+
+    // 表单验证
+    document.querySelector('form').addEventListener('submit', function(e) {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+
+        if (!email || !password) {
+            e.preventDefault();
+            document.getElementById('alertModalMessage').textContent = '请填写所有必填字段';
+            var alertModal = new bootstrap.Modal(document.getElementById('alertModal'));
+            alertModal.show();
+        }
+    });
+</script>
+{% endblock %}

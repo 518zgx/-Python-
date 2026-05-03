@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}考试结果{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">考试结果</h2>
+        <p class="text-muted">考试已完成，以下是您的考试结果</p>
+        <div class="mt-4">
+            <a href="{{ url_for('exam.export_result', exam_id=exam.id) }}" class="btn btn-success">
+                <i class="bi bi-file-excel"></i> 导出Excel
+            </a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-lg mb-6 fade-in">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">考试信息</h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>考试ID：</strong>{{ exam.id }}</p>
+                    <p><strong>考生：</strong>{{ exam.student.username }}</p>
+                    <p><strong>开始时间：</strong><span class="local-time" data-utc="{{ exam.start_time.strftime('%Y-%m-%d %H:%M:%S') }}">{{ exam.start_time.strftime('%Y-%m-%d %H:%M:%S') }}</span></p>
+                    <p><strong>结束时间：</strong><span class="local-time" data-utc="{{ exam.end_time.strftime('%Y-%m-%d %H:%M:%S') if exam.end_time else '' }}">{% if exam.end_time %}{{ exam.end_time.strftime('%Y-%m-%d %H:%M:%S') }}{% else %}考试未完成{% endif %}</span></p>
+                </div>
+                <div class="col-md-6 text-center">
+                    <div class="score-circle">
+                        <span class="score">{{ exam.score if exam.score is not none else '--' }}</span>
+                        <span class="score-max">{% if exam.score is not none %}/100{% else %}待评分{% endif %}</span>
+                    </div>
+                    <p class="mt-3">
+                        {% if exam.needs_grading %}
+                        <span class="badge bg-warning">待评分</span>
+                        {% elif exam.score is not none and exam.score >= 60 %}
+                        <span class="badge bg-success">通过</span>
+                        {% elif exam.score is not none %}
+                        <span class="badge bg-danger">未通过</span>
+                        {% else %}
+                        <span class="badge bg-warning">考试进行中</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-lg fade-in">
+        <div class="card-header bg-secondary text-white">
+            <h4 class="mb-0">答题详情</h4>
+        </div>
+        <div class="card-body">
+            {% if questions %}
+            {% for question, user_answer, is_correct in questions %}
+            <div class="question mb-4 p-4 rounded-lg {% if is_correct is none %}bg-warning/10{% elif is_correct %}bg-success/10{% else %}bg-danger/10{% endif %}">
+                <h5 class="mb-3">
+                    {% if question.question_type == 'choice' %}选择题
+                    {% elif question.question_type == 'fill_blank' %}填空题
+                    {% elif question.question_type == 'essay' %}简答题
+                    {% endif %}
+                    ：{{ question.question_text }}
+                </h5>
+                {% if question.question_type == 'choice' %}
+                <div class="options mb-3">
+                    <p>A. {{ question.option_a }}</p>
+                    <p>B. {{ question.option_b }}</p>
+                    <p>C. {{ question.option_c }}</p>
+                    <p>D. {{ question.option_d }}</p>
+                </div>
+                {% endif %}
+                <div class="answers">
+                    <p><strong>您的答案：</strong>{{ user_answer if user_answer else '未作答' }}</p>
+                    {% if question.question_type == 'choice' %}
+                    <p><strong>正确答案：</strong>{{ question.correct_answer }}</p>
+                    {% endif %}
+                    <div class="result mt-2">
+                        {% if is_correct %}
+                        <span class="text-success"><i class="bi bi-check-circle"></i> 正确！</span>
+                        {% elif is_correct is none %}
+                        <span class="text-warning"><i class="bi bi-clock"></i> 待评分</span>
+                        {% else %}
+                        <span class="text-danger"><i class="bi bi-x-circle"></i> {% if question.question_type == 'choice' %}错误{% else %}未通过{% endif %}！</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p class="text-center text-muted">暂无答题记录</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="text-center mt-6 fade-in">
+        <a href="{{ url_for('exam.home') }}" class="btn btn-primary">
+            <i class="bi bi-arrow-left"></i> 返回首页
+        </a>
+        <a href="{{ url_for('exam.history') }}" class="btn btn-secondary ms-2">
+            <i class="bi bi-clock-history"></i> 查看历史记录
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+    .score-circle {
+        display: inline-block;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        text-align: center;
+        line-height: 120px;
+        font-size: 36px;
+        font-weight: bold;
+    }
+
+    .score-max {
+        font-size: 18px;
+        opacity: 0.8;
+    }
+
+    .question {
+        transition: all 0.3s ease;
+    }
+
+    .question:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+</style>
+<script>
+    // 将UTC时间转换为本地时间显示
+    function convertToLocalTime(element) {
+        const utcTime = element.getAttribute('data-utc');
+        if (!utcTime) return;
+        const date = new Date(utcTime + ' UTC');
+        if (isNaN(date.getTime())) return;
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        const h = String(date.getHours()).padStart(2, '0');
+        const mi = String(date.getMinutes()).padStart(2, '0');
+        const s = String(date.getSeconds()).padStart(2, '0');
+        element.textContent = `${y}-${m}-${d} ${h}:${mi}:${s}`;
+    }
+
+    // 页面加载后立即转换所有时间
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.local-time').forEach(convertToLocalTime);
+
+        // 页面加载动画
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}

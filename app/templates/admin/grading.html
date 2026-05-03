@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">待评分考试</h2>
+        <p class="text-muted">以下考试包含简答题，需要教师手动评分</p>
+    </div>
+
+    <div class="card fade-in">
+        <div class="card-header">
+            <h4 class="mb-0">待评分列表</h4>
+        </div>
+        <div class="card-body">
+            {% if exams %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>考试ID</th>
+                            <th>考生</th>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for exam in exams %}
+                        <tr>
+                            <td>{{ exam.id }}</td>
+                            <td>{{ exam.student.username }}</td>
+                            <td>{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ exam.end_time.strftime('%Y-%m-%d %H:%M') if exam.end_time else '-' }}</td>
+                            <td>
+                                <a href="{{ url_for('admin.grade_exam', exam_id=exam.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-pencil-square"></i> 评分
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-center text-muted mb-0">暂无待评分的考试</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

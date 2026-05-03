@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}服务器错误{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mt-10 fade-in">
+        <div class="error-code">500</div>
+        <h2 class="text-primary mt-4">服务器错误</h2>
+        <p class="text-muted mt-2">抱歉，服务器内部发生错误，请稍后再试</p>
+        <div class="mt-6">
+            <a href="{{ url_for('exam.home') }}" class="btn btn-primary">
+                <i class="bi bi-house"></i> 返回首页
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}
+
+<style>
+    .error-code {
+        font-size: 8rem;
+        font-weight: bold;
+        color: #667eea;
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .mt-10 {
+        margin-top: 10rem;
+    }
+</style>

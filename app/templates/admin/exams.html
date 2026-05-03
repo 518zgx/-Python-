@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}考试管理{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">考试管理</h2>
+        <p class="text-muted">查看和管理考试记录</p>
+    </div>
+
+    <div class="card border-0 shadow-lg fade-in">
+        <div class="card-header bg-white border-0">
+            <h4 class="card-title font-bold mb-0">考试列表</h4>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户</th>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>得分</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if exams %}
+                        {% for exam in exams %}
+                        <tr>
+                            <td>{{ exam.id }}</td>
+                            <td>{{ exam.student.username }}</td>
+                            <td><span class="local-time" data-utc="{{ exam.start_time.isoformat() }}">{{ exam.start_time.strftime('%Y-%m-%d %H:%M:%S') }}</span></td>
+                            <td>{% if exam.end_time %}<span class="local-time" data-utc="{{ exam.end_time.isoformat() }}">{{ exam.end_time.strftime('%Y-%m-%d %H:%M:%S') }}</span>{% else %}未完成{% endif %}</td>
+                            <td>{{ exam.score if exam.score is not none else '未评分' }}</td>
+                            <td>
+                                {% if exam.status == 'completed' %}
+                                <span class="badge bg-success">已完成</span>
+                                {% else %}
+                                <span class="badge bg-warning">进行中</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('exam.view_result', exam_id=exam.id) }}" class="btn btn-sm btn-secondary">
+                                    <i class="bi bi-eye"></i> 查看
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">暂无考试记录</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 将UTC时间转换为本地时间显示
+    function convertToLocalTime(element) {
+        const utcTime = element.getAttribute('data-utc');
+        if (!utcTime) return;
+        const date = new Date(utcTime + ' UTC');
+        if (isNaN(date.getTime())) return;
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        const h = String(date.getHours()).padStart(2, '0');
+        const mi = String(date.getMinutes()).padStart(2, '0');
+        const s = String(date.getSeconds()).padStart(2, '0');
+        element.textContent = `${y}-${m}-${d} ${h}:${mi}:${s}`;
+    }
+
+    document.querySelectorAll('.local-time').forEach(convertToLocalTime);
+
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}

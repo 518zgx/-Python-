@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}管理后台{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">管理后台</h2>
+        <p class="text-muted">欢迎使用管理后台，您可以在这里管理题目、用户和考试。</p>
+    </div>
+
+    <div class="row g-4 mb-8">
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-lg hover-lift transition-all duration-300">
+                <div class="card-body text-center p-6">
+                    <div class="bg-primary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-question-circle text-2xl text-primary"></i>
+                    </div>
+                    <h3 class="card-title text-xl font-bold mb-3">题目管理</h3>
+                    <p class="card-text text-muted mb-4">添加、编辑和删除考试题目</p>
+                    <a href="{{ url_for('admin.manage_questions') }}" class="btn btn-primary w-100">
+                        管理题目
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-lg hover-lift transition-all duration-300">
+                <div class="card-body text-center p-6">
+                    <div class="bg-secondary/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-people text-2xl text-secondary"></i>
+                    </div>
+                    <h3 class="card-title text-xl font-bold mb-3">用户管理</h3>
+                    <p class="card-text text-muted mb-4">管理系统用户和权限</p>
+                    <a href="{{ url_for('admin.manage_users') }}" class="btn btn-secondary w-100">
+                        管理用户
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card h-100 border-0 shadow-lg hover-lift transition-all duration-300">
+                <div class="card-body text-center p-6">
+                    <div class="bg-success/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="bi bi-file-earmark-text text-2xl text-success"></i>
+                    </div>
+                    <h3 class="card-title text-xl font-bold mb-3">考试管理</h3>
+                    <p class="card-text text-muted mb-4">查看和管理考试记录</p>
+                    <a href="{{ url_for('admin.manage_exams') }}" class="btn btn-success w-100">
+                        管理考试
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="card border-0 shadow-lg mb-8 fade-in">
+        <div class="card-header bg-white border-0">
+            <h4 class="card-title font-bold">系统统计</h4>
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="text-center p-4 rounded-lg bg-light">
+                        <h5 class="text-muted mb-2">总用户数</h5>
+                        <p class="text-3xl font-bold text-primary">{{ total_users }}</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-4 rounded-lg bg-light">
+                        <h5 class="text-muted mb-2">题目数量</h5>
+                        <p class="text-3xl font-bold text-secondary">{{ total_questions }}</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-4 rounded-lg bg-light">
+                        <h5 class="text-muted mb-2">考试次数</h5>
+                        <p class="text-3xl font-bold text-success">{{ total_exams }}</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-4 rounded-lg bg-light">
+                        <h5 class="text-muted mb-2">平均分</h5>
+                        <p class="text-3xl font-bold text-warning">{{ avg_score }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 卡片悬停效果
+    document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}

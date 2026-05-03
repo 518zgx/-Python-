@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}首页{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- 欢迎区域 -->
+    <div class="welcome-section text-center fade-in">
+        <h1 class="welcome-title">欢迎回来，<span class="username">{{ current_user.username }}</span>!</h1>
+        <p class="welcome-subtitle">这是在线考试系统，您可以在这里参加考试并查看结果。</p>
+    </div>
+
+    <!-- 功能卡片 -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon primary mx-auto">
+                        <i class="bi bi-clipboard-check"></i>
+                    </div>
+                    <h3 class="card-title h5 mb-3">开始新考试</h3>
+                    <p class="card-text text-muted mb-4">参加新的在线考试，测试您的知识水平</p>
+                    <a href="{{ url_for('exam.start_exam') }}" class="btn btn-primary w-100">
+                        立即开始
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon secondary mx-auto">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <h3 class="card-title h5 mb-3">查看历史记录</h3>
+                    <p class="card-text text-muted mb-4">查看您之前的考试成绩和答题情况</p>
+                    <a href="{{ url_for('exam.history') }}" class="btn btn-secondary w-100">
+                        查看记录
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        {% if current_user.role in ['admin', 'teacher'] %}
+        <div class="col-md-4">
+            <div class="card feature-card h-100">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon success mx-auto">
+                        <i class="bi bi-gear"></i>
+                    </div>
+                    <h3 class="card-title h5 mb-3">管理后台</h3>
+                    <p class="card-text text-muted mb-4">管理系统用户、题目和考试数据</p>
+                    <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-success w-100">
+                        进入后台
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="card mb-4 fade-in">
+        <div class="card-header">
+            <h4 class="card-title">考试统计</h4>
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">总考试次数</div>
+                        <div class="stat-value text-primary">{{ total_exams }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">平均分</div>
+                        <div class="stat-value text-secondary">{{ avg_score }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">最高分</div>
+                        <div class="stat-value text-success">{{ max_score }}</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stat-card">
+                        <div class="stat-label">及格率</div>
+                        <div class="stat-value text-warning">{{ pass_rate }}%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 最近考试 -->
+    <div class="card fade-in">
+        <div class="card-header">
+            <h4 class="card-title">最近考试</h4>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>考试时间</th>
+                            <th>得分</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if recent_exams %}
+                        {% for exam in recent_exams %}
+                        <tr>
+                            <td><span class="local-time" data-utc="{{ exam.start_time.strftime('%Y-%m-%d %H:%M:%S') }}">{{ exam.start_time.strftime('%Y-%m-%d %H:%M') }}</span></td>
+                            <td>{{ exam.score if exam.score is not none else '未评分' }}</td>
+                            <td>
+                                {% if exam.status == 'completed' %}
+                                <span class="badge bg-success">已完成</span>
+                                {% else %}
+                                <span class="badge bg-warning">进行中</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if exam.status == 'completed' %}
+                                <a href="{{ url_for('exam.view_result', exam_id=exam.id) }}" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-eye"></i> 查看
+                                </a>
+                                {% else %}
+                                <a href="{{ url_for('exam.take_exam', exam_id=exam.id, question_index=0) }}" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-arrow-right"></i> 继续
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">暂无考试记录</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 将UTC时间转换为本地时间显示
+    function convertToLocalTime(element) {
+        const utcTime = element.getAttribute('data-utc');
+        if (!utcTime) return;
+        const date = new Date(utcTime + ' UTC');
+        if (isNaN(date.getTime())) return;
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        const h = String(date.getHours()).padStart(2, '0');
+        const mi = String(date.getMinutes()).padStart(2, '0');
+        element.textContent = `${y}-${m}-${d} ${h}:${mi}`;
+    }
+
+    document.querySelectorAll('.local-time').forEach(convertToLocalTime);
+
+    // 卡片悬停效果
+    document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+
+    // 页面加载动画
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.fade-in');
+        elements.forEach((element, index) => {
+            element.style.animationDelay = `${index * 0.1}s`;
+        });
+    });
+</script>
+{% endblock %}

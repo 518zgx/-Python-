@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="text-center mb-6 fade-in">
+        <h2 class="text-primary">评分考试</h2>
+        <p class="text-muted">考试ID: {{ exam.id }} | 考生: {{ exam.student.username }}</p>
+    </div>
+
+    <div class="card fade-in">
+        <div class="card-header">
+            <h4 class="mb-0">简答题评分</h4>
+        </div>
+        <div class="card-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                {% for item in questions %}
+                {% if item.question.question_type == 'essay' %}
+                <div class="mb-4 p-3 border rounded">
+                    <h5 class="mb-3">
+                        <span class="badge bg-info">简答题</span>
+                        题目 {{ loop.index }}: {{ item.question.question_text }}
+                    </h5>
+
+                    <div class="mb-3">
+                        <label class="form-label">考生答案:</label>
+                        <div class="p-3 bg-light rounded">
+                            {{ item.exam_question.user_answer or '(未作答)' }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">是否正确:</label>
+                            <div class="d-flex gap-3">
+                                <div class="form-check">
+                                    <input type="radio" class="form-check-input" name="is_correct_{{ item.exam_question.id }}" id="correct_{{ item.exam_question.id }}" value="correct" checked>
+                                    <label class="form-check-label" for="correct_{{ item.exam_question.id }}">正确</label>
+                                </div>
+                                <div class="form-check">
+                                    <input type="radio" class="form-check-input" name="is_correct_{{ item.exam_question.id }}" id="incorrect_{{ item.exam_question.id }}" value="incorrect">
+                                    <label class="form-check-label" for="incorrect_{{ item.exam_question.id }}">错误</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">得分 (0-20):</label>
+                            <input type="number" class="form-control" name="score_{{ item.exam_question.id }}" min="0" max="20" value="10" required>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+
+                <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        <i class="bi bi-check-circle"></i> 提交评分
+                    </button>
+                    <a href="{{ url_for('admin.grading') }}" class="btn btn-secondary btn-lg ms-2">
+                        返回列表
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
